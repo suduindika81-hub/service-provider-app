@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>කාර්මිකයන් සොයන්න - ශ්‍රී ලංකාව</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        body { background:#f0f2f5; padding:20px; }
+        .container { max-width:1200px; margin:auto; background:white; border-radius:20px; padding:25px; }
+        h1 { color:#2c3e50; margin-bottom:20px; text-align:center; }
+        .nav-buttons { display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap; justify-content:center; }
+        .nav-btn { background:#3498db; color:white; padding:10px 20px; border-radius:25px; text-decoration:none; display:inline-block; }
+        .complaint-btn { background:#e74c3c; }
+        .auth-section { background:#f8f9fa; padding:20px; border-radius:15px; margin-bottom:20px; }
+        .auth-tabs { display:flex; gap:10px; margin-bottom:15px; }
+        .auth-tab { background:#ecf0f1; border:none; padding:10px 20px; border-radius:25px; cursor:pointer; }
+        .auth-tab.active { background:#3498db; color:white; }
+        .auth-form { display:none; }
+        .auth-form.active { display:block; }
+        .auth-form input { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:10px; }
+        .auth-form button { background:#27ae60; color:white; border:none; padding:12px; border-radius:25px; cursor:pointer; width:100%; margin-top:10px; }
+        .user-info { background:#e8f4f8; padding:15px; border-radius:10px; text-align:center; margin-bottom:20px; display:none; }
+        .logout-btn { background:#95a5a6; border:none; padding:8px 20px; border-radius:20px; cursor:pointer; margin-left:10px; }
+        .filters input { width:100%; padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:20px; }
+        .providers-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px,1fr)); gap:20px; }
+        .provider-card { background:#fafafa; border-radius:20px; padding:20px; border:1px solid #eee; position:relative; }
+        .badge-container { position:absolute; top:-10px; right:-10px; width:45px; height:45px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; }
+        .trust-score { background:#27ae60; color:white; padding:3px 10px; border-radius:20px; display:inline-block; font-size:12px; margin-left:5px; }
+        .request-btn { background:#27ae60; color:white; border:none; padding:10px; border-radius:25px; cursor:pointer; width:100%; margin-top:10px; }
+        .rating-btn { background:#3498db; color:white; border:none; padding:8px; border-radius:20px; cursor:pointer; width:100%; margin-top:8px; }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center; z-index:1000; }
+        .modal-content { background:white; padding:25px; border-radius:20px; width:90%; max-width:450px; }
+        .close { float:right; font-size:28px; cursor:pointer; }
+        .rating-stars-select { font-size:32px; color:#f39c12; cursor:pointer; text-align:center; letter-spacing:5px; margin:15px 0; }
+        .gps-status { background:#e8f4f8; padding:10px; border-radius:10px; margin:10px 0; font-size:13px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🛠️ ඔබ අසල කාර්මිකයන් - ශ්‍රී ලංකාව</h1>
+    
+    <div class="nav-buttons">
+        <a href="/verify" class="nav-btn">✅ කාර්මිකයා සත්‍යාපනය</a>
+        <a href="/dashboard" class="nav-btn">🔧 කාර්මික ලියාපදිංචිය</a>
+        <a href="/complaints" class="nav-btn complaint-btn">📋 පැමිණිලි කරන්න</a>
+        <a href="/admin" class="nav-btn">🛡️ Admin</a>
+    </div>
+    
+    <!-- Authentication Section -->
+    <div class="auth-section">
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="showAuthTab('login')">🔐 පිවිසෙන්න</button>
+            <button class="auth-tab" onclick="showAuthTab('register')">📝 ලියාපදිංචි වන්න</button>
+            <button class="auth-tab" onclick="showAuthTab('otp')">📱 දුරකථන OTP</button>
+        </div>
+        
+        <!-- Email Login Form -->
+        <div id="loginForm" class="auth-form active">
+            <input type="email" id="loginEmail" placeholder="Email ලිපිනය">
+            <input type="password" id="loginPassword" placeholder="මුරපදය">
+            <button onclick="customerLogin()">පිවිසෙන්න</button>
+        </div>
+        
+        <!-- Email Register Form -->
+        <div id="registerForm" class="auth-form">
+            <input type="text" id="regName" placeholder="සම්පූර්ණ නම">
+            <input type="email" id="regEmail" placeholder="Email ලිපිනය">
+            <input type="tel" id="regPhone" placeholder="දුරකථන අංකය (විකල්ප)">
+            <input type="password" id="regPassword" placeholder="මුරපදය">
+            <button onclick="customerRegister()">ලියාපදිංචි වන්න</button>
+        </div>
+        
+        <!-- OTP Login Form -->
+        <div id="otpForm" class="auth-form">
+            <input type="tel" id="otpPhone" placeholder="දුරකථන අංකය (07xxxxxxxx)">
+            <button onclick="sendOTPLogin()">OTP එවන්න</button>
+            <div id="otpInputSection" style="display:none; margin-top:15px;">
+                <input type="text" id="otpCode" placeholder="OTP කේතය">
+                <button onclick="verifyOTPLogin()">තහවුරු කරන්න</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- User Info (after login) -->
+    <div id="userInfo" class="user-info">
+        <span>👋 ආයුබෝවන්, <span id="userName"></span>!</span>
+        <button class="logout-btn" onclick="logout()">ඉවත් වන්න</button>
+    </div>
+    
+    <!-- Search -->
+    <div class="filters">
+        <input type="text" id="searchInput" placeholder="නම හෝ සේවාව අනුව සොයන්න...">
+    </div>
+    
+    <div id="providersList" class="providers-grid"></div>
+</div>
+
+<!-- Request Modal -->
+<div id="requestModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('requestModal')">&times;</span>
+        <h3>📞 සේවා ඉල්ලීමක් යවන්න</h3>
+        <div id="gpsStatus" class="gps-status">🔄 GPS location getting...</div>
+        <input type="text" id="customerName" placeholder="ඔබගේ නම">
+        <input type="tel" id="customerPhone" placeholder="දුරකථන අංකය">
+        <textarea id="requestMessage" rows="3" placeholder="අවශ්‍ය සේවාව ගැන විස්තර..."></textarea>
+        <input type="hidden" id="requestProviderId">
+        <button onclick="submitServiceRequest()">ඉල්ලීම යවන්න</button>
+    </div>
+</div>
+
+<!-- Rating Modal -->
+<div id="ratingModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('ratingModal')">&times;</span>
+        <h3>⭐ කාර්මිකයාගේ සේවාව ඇගයීම</h3>
+        <div id="ratingProviderName" style="margin:10px 0;"></div>
+        <div id="ratingStarsSelect" class="rating-stars-select">☆☆☆☆☆</div>
+        <button onclick="submitRating()">තහවුරු කරන්න</button>
+        <input type="hidden" id="ratingProviderId">
+    </div>
+</div>
+
+<script>
+    const API = window.location.origin + '/api';
+    let customerToken = localStorage.getItem('customerToken');
+    let selectedRating = 0;
+    let currentRatingProviderId = null;
+    let customerGPS = null;
+    
+    // Check login status
+    if (customerToken) {
+        document.querySelector('.auth-section').style.display = 'none';
+        document.getElementById('userInfo').style.display = 'block';
+        document.getElementById('userName').innerText = localStorage.getItem('customerName') || 'User';
+        loadProviders();
+    } else {
+        document.querySelector('.auth-section').style.display = 'block';
+        document.getElementById('userInfo').style.display = 'none';
+        loadProvidersPublic();
+    }
+    
+    // GPS
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            customerGPS = `${pos.coords.latitude},${pos.coords.longitude}`;
+            document.getElementById('gpsStatus').innerHTML = `📍 GPS: ${customerGPS}`;
+        }, () => {
+            document.getElementById('gpsStatus').innerHTML = '⚠️ GPS permission denied';
+        });
+    }
+    
+    function showAuthTab(tab) {
+        document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+        document.getElementById(`${tab}Form`).classList.add('active');
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+    
+    async function customerRegister() {
+        const name = document.getElementById('regName').value;
+        const email = document.getElementById('regEmail').value;
+        const phone = document.getElementById('regPhone').value;
+        const password = document.getElementById('regPassword').value;
+        
+        const res = await fetch(`${API}/customer/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, phone, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            localStorage.setItem('customerToken', data.token);
+            localStorage.setItem('customerName', data.user.name);
+            location.reload();
+        } else {
+            alert(data.error);
+        }
+    }
+    
+    async function customerLogin() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+        
+        const res = await fetch(`${API}/customer/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            localStorage.setItem('customerToken', data.token);
+            localStorage.setItem('customerName', data.user.name);
+            location.reload();
+        } else {
+            alert(data.error);
+        }
+    }
+    
+    async function sendOTPLogin() {
+        const phone = document.getElementById('otpPhone').value;
+        const res = await fetch(`${API}/otp/send`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            alert(`OTP sent! Demo OTP: ${data.simulated_otp}`);
+            document.getElementById('otpInputSection').style.display = 'block';
+        } else {
+            alert(data.error);
+        }
+    }
+    
+    async function verifyOTPLogin() {
+        const phone = document.getElementById('otpPhone').value;
+        const otp = document.getElementById('otpCode').value;
+        const res = await fetch(`${API}/otp/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, otp })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            localStorage.setItem('customerToken', data.token);
+            localStorage.setItem('customerName', data.user.name);
+            location.reload();
+        } else {
+            alert(data.error);
+        }
+    }
+    
+    function logout() {
+        localStorage.removeItem('customerToken');
+        localStorage.removeItem('customerName');
+        location.reload();
+    }
+    
+    async function loadProviders() {
+        const res = await fetch(`${API}/providers`);
+        const providers = await res.json();
+        const container = document.getElementById('providersList');
+        container.innerHTML = providers.map(p => `
+            <div class="provider-card">
+                <h3>${escapeHtml(p.name)} <span class="trust-score">⭐ ${p.average_rating || 0} (${p.total_ratings || 0})</span></h3>
+                <p>📍 ${escapeHtml(p.address || 'N/A')}</p>
+                <p>📞 ${p.phone}</p>
+                <p>💼 ${escapeHtml(p.job_experience || 'General')} (${p.experience_years || 0} yrs)</p>
+                <button class="request-btn" onclick="openRequestModal('${p.id}', '${escapeHtml(p.name)}')">📩 Request Service</button>
+                <button class="rating-btn" onclick="openRatingModal('${p.id}', '${escapeHtml(p.name)}')">⭐ Rate Service</button>
+            </div>
+        `).join('');
+    }
+    
+    async function loadProvidersPublic() {
+        const res = await fetch(`${API}/providers`);
+        const providers = await res.json();
+        const container = document.getElementById('providersList');
+        container.innerHTML = providers.map(p => `
+            <div class="provider-card">
+                <h3>${escapeHtml(p.name)} <span class="trust-score">⭐ ${p.average_rating || 0} (${p.total_ratings || 0})</span></h3>
+                <p>📍 ${escapeHtml(p.address || 'N/A')}</p>
+                <p>💼 ${escapeHtml(p.job_experience || 'General')} (${p.experience_years || 0} yrs)</p>
+                <p style="color:#e74c3c; font-size:12px;">🔒 Login to request service</p>
+            </div>
+        `).join('');
+    }
+    
+    function openRequestModal(providerId, providerName) {
+        if (!customerToken) {
+            alert('Please login first to request service');
+            return;
+        }
+        document.getElementById('requestProviderId').value = providerId;
+        showModal('requestModal');
+    }
+    
+    async function submitServiceRequest() {
+        const data = {
+            customer_name: document.getElementById('customerName').value,
+            customer_phone: document.getElementById('customerPhone').value,
+            provider_id: document.getElementById('requestProviderId').value,
+            message: document.getElementById('requestMessage').value,
+            customer_gps: customerGPS
+        };
+        const res = await fetch(`${API}/request-service`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        alert(result.message);
+        closeModal('requestModal');
+    }
+    
+    function openRatingModal(providerId, providerName) {
+        if (!customerToken) {
+            alert('Please login first to rate service');
+            return;
+        }
+        currentRatingProviderId = providerId;
+        document.getElementById('ratingProviderName').innerHTML = `🔧 ${providerName}`;
+        selectedRating = 0;
+        updateStarsDisplay(0);
+        showModal('ratingModal');
+    }
+    
+    function updateStarsDisplay(rating) {
+        selectedRating = rating;
+        const starsDiv = document.getElementById('ratingStarsSelect');
+        starsDiv.innerHTML = '★★★★★'.split('').map((_, i) => i < rating ? '★' : '☆').join('');
+    }
+    
+    document.getElementById('ratingStarsSelect')?.addEventListener('click', (e) => {
+        const rect = e.target.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const starWidth = rect.width / 5;
+        const rating = Math.floor(clickX / starWidth) + 1;
+        updateStarsDisplay(Math.min(5, Math.max(1, rating)));
+    });
+    
+    async function submitRating() {
+        if (selectedRating < 1) {
+            alert('Please select a rating');
+            return;
+        }
+        const customerName = prompt('Enter your name for this rating:');
+        if (!customerName) return;
+        
+        const res = await fetch(`${API}/rate-provider`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider_id: currentRatingProviderId, rating: selectedRating, customer_name: customerName })
+        });
+        const data = await res.json();
+        alert(data.message);
+        closeModal('ratingModal');
+        loadProviders();
+    }
+    
+    function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
+    
+    window.onclick = (e) => { if (e.target.classList.contains('modal')) e.target.style.display = 'none'; };
+    document.getElementById('searchInput')?.addEventListener('input', function() {
+        const term = this.value.toLowerCase();
+        document.querySelectorAll('.provider-card').forEach(card => {
+            card.style.display = card.innerText.toLowerCase().includes(term) ? 'block' : 'none';
+        });
+    });
+    
+    setInterval(() => { if (customerToken) loadProviders(); else loadProvidersPublic(); }, 30000);
+</script>
+</body>
+</html>

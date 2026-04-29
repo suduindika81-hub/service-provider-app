@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTP Demo - කාර්මික ඇප් එක</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        body { background:#f0f2f5; padding:20px; }
+        .container { max-width:600px; margin:auto; background:white; border-radius:20px; padding:30px; }
+        h1 { color:#2c3e50; text-align:center; }
+        .demo-box { background:#e8f4f8; padding:20px; border-radius:15px; margin:20px 0; }
+        input { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:10px; }
+        button { background:#3498db; color:white; border:none; padding:12px; border-radius:25px; cursor:pointer; width:100%; }
+        .otp-display { background:#2c3e50; color:#f1c40f; font-size:28px; text-align:center; padding:20px; border-radius:15px; margin:15px 0; display:none; font-family:monospace; }
+        .code-block { background:#2c3e50; color:#ecf0f1; padding:15px; border-radius:10px; font-family:monospace; font-size:12px; margin:15px 0; overflow-x:auto; }
+        .steps { background:#f8f9fa; padding:15px; border-radius:10px; margin:15px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📱 OTP (One Time Password) උදාහරණය</h1>
+    
+    <div class="demo-box">
+        <h3>🔐 OTP සත්‍යාපනය පරීක්ෂා කරන්න</h3>
+        <input type="tel" id="demoPhone" placeholder="දුරකථන අංකය (0712345678)" value="0712345678">
+        <button id="sendDemoOtpBtn">📨 OTP එවන්න</button>
+        
+        <div id="demoOtpSection" style="display:none; margin-top:15px;">
+            <input type="text" id="demoOtp" placeholder="OTP කේතය ඇතුළත් කරන්න">
+            <button id="verifyDemoOtpBtn">✅ සත්‍යාපනය කරන්න</button>
+        </div>
+        
+        <div id="demoOtpDisplay" class="otp-display"></div>
+        <div id="demoResult" style="margin-top:15px; padding:10px; border-radius:10px; display:none;"></div>
+    </div>
+    
+    <div class="steps">
+        <h3>📖 OTP ක්‍රියා කරන ආකාරය</h3>
+        <p>1. ඔබ ඔබගේ දුරකථන අංකය ඇතුළත් කර "OTP එවන්න" ක්ලික් කරන්න.</p>
+        <p>2. සර්වරය අහඹු අංක 6ක OTP කේතයක් උත්පාදනය කරයි.</p>
+        <p>3. OTP කේතය ඔබගේ දුරකථනයට SMS එකක් ලෙස (මෙහි simulator) එවයි.</p>
+        <p>4. ඔබ OTP කේතය ඇතුළත් කර සත්‍යාපනය කරන්න.</p>
+        <p>5. OTP කේතය විනාඩි 5ක් ඇතුළත පමණක් වලංගු වේ.</p>
+    </div>
+    
+    <div class="steps">
+        <h3>💻 API Endpoints</h3>
+        <div class="code-block">
+            POST /api/otp/send<br>
+            { "phone": "0712345678" }<br>
+            → { "simulated_otp": "123456" }<br><br>
+            POST /api/otp/verify<br>
+            { "phone": "0712345678", "otp": "123456" }<br>
+            → { "message": "Login successful", "token": "..." }
+        </div>
+    </div>
+    
+    <p style="text-align:center;"><a href="/">← ප්‍රධාන පිටුවට</a> | <a href="/admin">Admin Panel</a></p>
+</div>
+
+<script>
+    const API = window.location.origin + '/api';
+    
+    document.getElementById('sendDemoOtpBtn').onclick = async () => {
+        const phone = document.getElementById('demoPhone').value;
+        const res = await fetch(`${API}/otp/send`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            document.getElementById('demoOtpDisplay').style.display = 'block';
+            document.getElementById('demoOtpDisplay').innerHTML = `🔑 OTP: ${data.simulated_otp}`;
+            document.getElementById('demoOtpSection').style.display = 'block';
+            document.getElementById('demoResult').style.display = 'none';
+        } else {
+            alert(data.error);
+        }
+    };
+    
+    document.getElementById('verifyDemoOtpBtn').onclick = async () => {
+        const phone = document.getElementById('demoPhone').value;
+        const otp = document.getElementById('demoOtp').value;
+        const res = await fetch(`${API}/otp/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, otp })
+        });
+        const data = await res.json();
+        const resultDiv = document.getElementById('demoResult');
+        resultDiv.style.display = 'block';
+        if (res.ok) {
+            resultDiv.style.background = '#d4edda';
+            resultDiv.style.color = '#155724';
+            resultDiv.innerHTML = `✅ ${data.message}<br>🔑 Token: ${data.token.substring(0, 50)}...`;
+        } else {
+            resultDiv.style.background = '#f8d7da';
+            resultDiv.style.color = '#721c24';
+            resultDiv.innerHTML = `❌ ${data.error}`;
+        }
+    };
+</script>
+</body>
+</html>

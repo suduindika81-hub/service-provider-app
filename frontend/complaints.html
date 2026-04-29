@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File a Complaint</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        body { background:#f0f2f5; padding:20px; }
+        .container { max-width:600px; margin:auto; background:white; border-radius:20px; padding:30px; }
+        h1 { color:#2c3e50; margin-bottom:20px; }
+        input, textarea, select { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:10px; }
+        button { background:#e74c3c; color:white; border:none; padding:14px; border-radius:25px; cursor:pointer; width:100%; font-size:16px; }
+        .message { margin-top:20px; padding:15px; border-radius:10px; display:none; }
+        .success { background:#d4edda; color:#155724; }
+        .error { background:#f8d7da; color:#721c24; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📋 පැමිණිල්ලක් ගොනු කරන්න</h1>
+    <form id="complaintForm">
+        <input type="text" id="customerName" placeholder="ඔබගේ නම" required>
+        <input type="tel" id="customerPhone" placeholder="ඔබගේ දුරකථන අංකය" required>
+        <input type="text" id="providerName" placeholder="කාර්මිකයාගේ නම" required>
+        <input type="text" id="providerId" placeholder="කාර්මිකයාගේ ID (ඇත්නම්)">
+        <textarea id="complaintText" rows="5" placeholder="ඔබගේ පැමිණිල්ල විස්තර කරන්න..." required></textarea>
+        <button type="submit">පැමිණිල්ල එවන්න</button>
+    </form>
+    <div id="message" class="message"></div>
+    <p style="text-align:center; margin-top:20px;"><a href="/">← ප්‍රධාන පිටුවට</a></p>
+</div>
+
+<script>
+    document.getElementById('complaintForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const data = {
+            customer_name: document.getElementById('customerName').value,
+            customer_phone: document.getElementById('customerPhone').value,
+            provider_name: document.getElementById('providerName').value,
+            provider_id: document.getElementById('providerId').value || 'unknown',
+            complaint_text: document.getElementById('complaintText').value
+        };
+        const res = await fetch('/api/complaint', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        const msgDiv = document.getElementById('message');
+        if (res.ok) {
+            msgDiv.className = 'message success';
+            msgDiv.style.display = 'block';
+            msgDiv.innerText = result.message;
+            document.getElementById('complaintForm').reset();
+            setTimeout(() => { window.location.href = '/'; }, 2000);
+        } else {
+            msgDiv.className = 'message error';
+            msgDiv.style.display = 'block';
+            msgDiv.innerText = result.error;
+        }
+    };
+</script>
+</body>
+</html>

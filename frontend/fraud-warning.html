@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>වංචා වාර්තා කිරීම - Security</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        body { background:#1a1a2e; padding:20px; }
+        .container { max-width:500px; margin:100px auto; background:white; border-radius:20px; padding:30px; text-align:center; }
+        h1 { color:#e74c3c; margin-bottom:20px; }
+        input { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:10px; }
+        button { background:#e74c3c; color:white; border:none; padding:12px 25px; border-radius:25px; cursor:pointer; width:100%; }
+        .warning-box { background:#fff3cd; padding:15px; border-radius:10px; margin:20px 0; text-align:left; }
+        .result { margin-top:20px; padding:15px; border-radius:10px; display:none; }
+        .success { background:#d4edda; color:#155724; }
+        .error { background:#f8d7da; color:#721c24; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>⚠️ වංචා වාර්තා කිරීම</h1>
+    <p>ඔබගේ දුරකථන අංකය වෙනත් කෙනෙකු භාවිතා කරන බවට සැකයක් ඇත්නම් පහත පෝරමය පුරවන්න.</p>
+    
+    <div class="warning-box">
+        <p><strong>📱 SMS එකක් ලැබුණාද?</strong><br>
+        "Your OTP: XXXXXX" වගේ SMS එකක් ලැබුනා නම්,<br>
+        ඒ SMS එකේ තියෙන <strong>CANCEL CODE</strong> එක පහත ඇතුළත් කරන්න.</p>
+    </div>
+    
+    <input type="tel" id="phone" placeholder="ඔබගේ දුරකථන අංකය">
+    <input type="text" id="warningCode" placeholder="CANCEL CODE (SMS එකේ තියෙන කේතය)">
+    <button onclick="reportFraud()">🚨 වංචාව වාර්තා කරන්න</button>
+    
+    <div id="result" class="result"></div>
+    <p style="margin-top:30px;"><a href="/" style="color:#3498db;">← ප්‍රධාන පිටුවට</a></p>
+</div>
+
+<script>
+    const API = window.location.origin + '/api';
+    
+    async function reportFraud() {
+        const phone = document.getElementById('phone').value;
+        const warningCode = document.getElementById('warningCode').value;
+        
+        if (!phone || !warningCode) {
+            alert('කරුණාකර දුරකථන අංකය සහ CANCEL CODE එක ඇතුළත් කරන්න');
+            return;
+        }
+        
+        const res = await fetch(`${API}/fraud/report`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, warning_code: warningCode })
+        });
+        
+        const data = await res.json();
+        const resultDiv = document.getElementById('result');
+        resultDiv.style.display = 'block';
+        
+        if (res.ok) {
+            resultDiv.className = 'result success';
+            resultDiv.innerHTML = `✅ ${data.message}`;
+            setTimeout(() => { window.location.href = '/'; }, 3000);
+        } else {
+            resultDiv.className = 'result error';
+            resultDiv.innerHTML = `❌ ${data.error}`;
+        }
+    }
+</script>
+</body>
+</html>

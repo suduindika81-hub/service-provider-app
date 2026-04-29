@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>කාර්මිකයා සත්‍යාපනය</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        body { background:#f0f2f5; padding:20px; }
+        .container { max-width:800px; margin:auto; background:white; border-radius:20px; padding:30px; }
+        h1 { color:#2c3e50; text-align:center; }
+        .verify-box { background:#f8f9fa; padding:25px; border-radius:15px; margin:20px 0; text-align:center; }
+        input { width:100%; padding:12px; border:1px solid #ddd; border-radius:10px; margin:10px 0; }
+        button { background:#3498db; color:white; border:none; padding:12px 25px; border-radius:25px; cursor:pointer; }
+        .provider-details { background:#e8f4f8; padding:20px; border-radius:15px; margin-top:20px; display:none; }
+        .certificates { display:flex; flex-wrap:wrap; gap:10px; margin:15px 0; }
+        .cert-link { background:#2c3e50; color:white; padding:8px 15px; border-radius:20px; text-decoration:none; font-size:14px; }
+        .verified-badge { background:#27ae60; color:white; padding:5px 12px; border-radius:20px; display:inline-block; }
+        .pending-badge { background:#e67e22; color:white; padding:5px 12px; border-radius:20px; display:inline-block; }
+        hr { margin:15px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>✅ කාර්මිකයාගේ තොරතුරු සත්‍යාපනය</h1>
+    <div class="verify-box">
+        <p>හැඳුනුම්පත් අංකය හෝ දුරකථන අංකය ඇතුළත් කරන්න:</p>
+        <input type="text" id="searchInput" placeholder="හැඳුනුම්පත් අංකය හෝ දුරකථන අංකය">
+        <button id="verifyBtn">සත්‍යාපනය කරන්න</button>
+    </div>
+    <div id="result" class="provider-details"></div>
+    <div style="text-align:center; margin-top:20px;"><a href="/">← ප්‍රධාන පිටුවට</a></div>
+</div>
+
+<script>
+    const API = window.location.origin + '/api';
+    
+    document.getElementById('verifyBtn').onclick = async () => {
+        const searchValue = document.getElementById('searchInput').value.trim();
+        if (!searchValue) { alert('හැඳුනුම්පත් අංකය හෝ දුරකථන අංකය ඇතුළත් කරන්න'); return; }
+        const isPhone = /^07\d{8}$/.test(searchValue);
+        const body = isPhone ? { phone: searchValue } : { id_number: searchValue };
+        
+        const res = await fetch(`${API}/verify-provider`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const resultDiv = document.getElementById('result');
+        if (!res.ok) {
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `<div style="color:red; padding:20px;">❌ ${data.error}</div>`;
+            return;
+        }
+        const certsHtml = data.certificates && data.certificates.length > 0 
+            ? data.certificates.map(cert => `<a href="${cert}" target="_blank" class="cert-link">📄 සහතිකය</a>`).join('')
+            : '<p>සහතික නැත</p>';
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = `
+            <h3>🔧 කාර්මිකයාගේ තොරතුරු</h3>
+            <p><strong>නම:</strong> ${escapeHtml(data.name)}</p>
+            <p><strong>දුරකථන:</strong> ${escapeHtml(data.phone)}</p>
+            <p><strong>ලිපිනය:</strong> ${escapeHtml(data.address)}</p>
+            <p><strong>පළපුරුද්ද:</strong> ${escapeHtml(data.job_experience)} (වසර ${data.experience_years})</p>
+            <div><strong>සහතික:</strong></div>
+            <div class="certificates">${certsHtml}</div>
+            <hr>
+            <p><strong>සත්‍යාපන තත්වය:</strong> 
+                ${data.verified ? '<span class="verified-badge">✅ සත්‍යාපනය කළා</span>' : '<span class="pending-badge">⏳ පරීක්ෂාවේ</span>'}
+            </p>
+            <p><strong>හැඳුනුම්පත් ඡායාරූප:</strong><br>
+                ${data.id_photo_front ? `<a href="${data.id_photo_front}" target="_blank">ඉදිරිපස බලන්න</a>` : ''}
+                ${data.id_photo_back ? ` | <a href="${data.id_photo_back}" target="_blank">පසුපස බලන්න</a>` : ''}
+            </p>
+            ${data.police_report ? `<p><strong>පොලිස් වාර්තාව:</strong> <a href="${data.police_report}" target="_blank">බලන්න</a></p>` : ''}
+        `;
+    };
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
+</script>
+</body>
+</html>

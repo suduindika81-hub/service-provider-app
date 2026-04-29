@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - කාර්මික ඇප් එක</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        body { background:#1a1a2e; padding:20px; }
+        .container { max-width:1400px; margin:auto; }
+        .header { background:#16213e; color:white; padding:20px; border-radius:15px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+        .logout-btn { background:#e94560; padding:10px 20px; border:none; border-radius:10px; color:white; cursor:pointer; }
+        .tabs { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+        .tab { background:#0f3460; color:white; padding:12px 25px; border:none; border-radius:10px; cursor:pointer; }
+        .tab.active { background:#e94560; }
+        .tab-content { display:none; background:#16213e; border-radius:15px; padding:20px; color:white; }
+        .tab-content.active { display:block; }
+        .provider-card, .complaint-card, .security-card { background:#0f3460; border-radius:15px; padding:20px; margin-bottom:15px; }
+        .status-badge { display:inline-block; padding:5px 12px; border-radius:20px; font-size:12px; }
+        .status-pending { background:#f39c12; }
+        .status-active { background:#27ae60; }
+        .status-rejected { background:#e74c3c; }
+        .status-suspended { background:#c0392b; }
+        button { background:#e94560; color:white; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; margin:5px; }
+        .doc-link { background:#3498db; color:white; padding:5px 10px; border-radius:8px; text-decoration:none; font-size:12px; display:inline-block; margin:5px; }
+        table { width:100%; border-collapse: collapse; }
+        th, td { padding:12px; text-align:left; border-bottom:1px solid #0f3460; }
+        .login-container { max-width:400px; margin:100px auto; background:#16213e; padding:30px; border-radius:20px; color:white; }
+        input { width:100%; padding:12px; margin:10px 0; border-radius:8px; border:none; }
+    </style>
+</head>
+<body>
+<div id="loginSection" class="login-container">
+    <h2>🛡️ Admin Login</h2>
+    <input type="text" id="adminUser" placeholder="Username">
+    <input type="password" id="adminPass" placeholder="Password">
+    <button onclick="adminLogin()">Login</button>
+    <div id="loginError" style="color:#e94560; margin-top:10px;"></div>
+</div>
+
+<div id="adminPanel" style="display:none;">
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Admin Control Panel</h1>
+            <button class="logout-btn" onclick="adminLogout()">Logout</button>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('providers')">👨‍🔧 කාර්මිකයන්</button>
+            <button class="tab" onclick="showTab('complaints')">📋 පැමිණිලි</button>
+            <button class="tab" onclick="showTab('documents')">📄 ලේඛන</button>
+            <button class="tab" onclick="showTab('security')">🛡️ ආරක්ෂාව</button>
+            <button class="tab" onclick="showTab('awards')">🏆 සම්මාන</button>
+        </div>
+        
+        <div id="providersTab" class="tab-content active">
+            <h2>සියලු කාර්මිකයන්</h2>
+            <div id="providersList"></div>
+        </div>
+        
+        <div id="complaintsTab" class="tab-content">
+            <h2>පැමිණිලි</h2>
+            <div id="complaintsList"></div>
+        </div>
+        
+        <div id="documentsTab" class="tab-content">
+            <h2>ලේඛන සත්‍යාපනය</h2>
+            <div id="documentsView"></div>
+        </div>
+        
+        <div id="securityTab" class="tab-content">
+            <h2>🛡️ ආරක්ෂක තොරතුරු</h2>
+            <h3>🚫 අවහිර කළ දුරකථන අංක</h3>
+            <div id="blockedPhonesList"></div>
+            <h3>⚠️ සැක සහිත ක්‍රියාකාරකම්</h3>
+            <div id="suspiciousList"></div>
+        </div>
+        
+        <div id="awardsTab" class="tab-content">
+            <h2>🏆 වාර්ෂික සම්මාන</h2>
+            <button onclick="generateAwards()">සම්මාන උත්පාදනය කරන්න</button>
+            <div id="awardsList" style="margin-top:20px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let adminToken = localStorage.getItem('adminToken');
+    
+    async function adminLogin() {
+        const username = document.getElementById('adminUser').value;
+        const password = document.getElementById('adminPass').value;
+        const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            localStorage.setItem('adminToken', data.token);
+            location.reload();
+        } else {
+            document.getElementById('loginError').innerText = data.error;
+        }
+    }
+    
+    function adminLogout() {
+        localStorage.removeItem('adminToken');
+        location.reload();
+    }
+    
+    function getAuthHeaders() {
+        return { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` };
+    }
+    
+    async function loadProviders() {
+        const res = await fetch('/api/admin/providers', { headers: getAuthHeaders() });
+        const providers = await res.json();
+        const container = document.getElementById('providersList');
+        container.innerHTML = `
+            <table><th>නම</th><th>දුරකථන</th><th>තරු</th><th>තත්වය</th><th>ක්‍රියා</th></tr>
+            ${providers.map(p => `
+                <tr>
+                    <td>${p.name}</td>
+                    <td>${p.phone}</td>
+                    <td>⭐ ${p.total_stars || 0}</td>
+                    <td><span class="status-badge status-${p.status}">${p.status}</span></td>
+                    <td>
+                        ${p.status === 'pending' ? `<button onclick="updateStatus('${p.id}','active')">Approve</button>` : ''}
+                        ${p.status === 'active' ? `<button onclick="updateStatus('${p.id}','suspended')">Suspend</button>` : ''}
+                        <button onclick="viewDocuments('${p.id}')">Documents</button>
+                    </td>
+                </tr>
+            `).join('')}
+        </table>`;
+    }
+    
+    async function updateStatus(providerId, status) {
+        await fetch(`/api/admin/provider/${providerId}/status`, {
+            method: 'PUT',
+            headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        loadProviders();
+    }
+    
+    async function viewDocuments(providerId) {
+        const res = await fetch(`/api/admin/provider/${providerId}/documents`, { headers: getAuthHeaders() });
+        const docs = await res.json();
+        document.getElementById('documentsView').innerHTML = `
+            <h3>Documents</h3>
+            <p>ID Number: ${docs.id_number}</p>
+            <p>ID Front: ${docs.id_photo_front ? `<a href="${docs.id_photo_front}" target="_blank" class="doc-link">View</a>` : 'N/A'}</p>
+            <p>ID Back: ${docs.id_photo_back ? `<a href="${docs.id_photo_back}" target="_blank" class="doc-link">View</a>` : 'N/A'}</p>
+            <p>Police Report: ${docs.police_report ? `<a href="${docs.police_report}" target="_blank" class="doc-link">View</a>` : 'N/A'}</p>
+        `;
+        showTab('documents');
+    }
+    
+    async function loadSecurityData() {
+        const res = await fetch('/api/admin/security', { headers: getAuthHeaders() });
+        const data = await res.json();
+        document.getElementById('blockedPhonesList').innerHTML = data.blocked_phones.map(b => `
+            <div class="security-card">📞 ${b.phone} - ${b.reason} (${new Date(b.blocked_at).toLocaleString()})</div>
+        `).join('') || '<p>No blocked phones</p>';
+        document.getElementById('suspiciousList').innerHTML = data.suspicious_attempts.map(s => `
+            <div class="security-card">⚠️ ${s.phone} - ${s.status} (${new Date(s.timestamp).toLocaleString()})</div>
+        `).join('') || '<p>No suspicious activity</p>';
+    }
+    
+    async function generateAwards() {
+        await fetch('/api/admin/annual-awards', { method: 'POST', headers: getAuthHeaders() });
+        loadAwards();
+    }
+    
+    async function loadAwards() {
+        const res = await fetch('/api/annual-awards');
+        const awards = await res.json();
+        document.getElementById('awardsList').innerHTML = awards.map(a => `
+            <div class="complaint-card">🏆 ${a.award_type} - ${a.provider_name} (${a.year}) - ⭐ ${a.total_stars_earned}</div>
+        `).join('') || '<p>No awards</p>';
+    }
+    
+    async function loadComplaints() {
+        const res = await fetch('/api/admin/complaints', { headers: getAuthHeaders() });
+        const complaints = await res.json();
+        document.getElementById('complaintsList').innerHTML = complaints.map(c => `
+            <div class="complaint-card">
+                <strong>From:</strong> ${c.customer_name} (${c.customer_phone})<br>
+                <strong>Against:</strong> ${c.provider_name}<br>
+                <strong>Complaint:</strong> ${c.complaint_text}<br>
+                <strong>Status:</strong> ${c.status}
+            </div>
+        `).join('') || '<p>No complaints</p>';
+    }
+    
+    function showTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById(`${tabName}Tab`).classList.add('active');
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+        if (tabName === 'providers') loadProviders();
+        if (tabName === 'complaints') loadComplaints();
+        if (tabName === 'security') loadSecurityData();
+        if (tabName === 'awards') loadAwards();
+    }
+    
+    if (localStorage.getItem('adminToken')) {
+        document.getElementById('loginSection').style.display = 'none';
+        document.getElementById('adminPanel').style.display = 'block';
+        loadProviders();
+        loadComplaints();
+        loadSecurityData();
+        loadAwards();
+    }
+</script>
+</body>
+</html>

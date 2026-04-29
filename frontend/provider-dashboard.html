@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>කාර්මික ලියාපදිංචිය</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        body { background:#f0f2f5; padding:20px; }
+        .container { max-width:800px; margin:auto; background:white; border-radius:20px; padding:30px; }
+        h1 { color:#2c3e50; text-align:center; margin-bottom:20px; }
+        .form-group { margin-bottom:20px; }
+        label { font-weight:bold; display:block; margin-bottom:8px; color:#2c3e50; }
+        input, textarea, select { width:100%; padding:12px; border:1px solid #ddd; border-radius:10px; }
+        .otp-section { display:none; margin-top:10px; padding:15px; background:#f8f9fa; border-radius:10px; }
+        .certificate-row { margin-bottom:15px; }
+        button { background:#27ae60; color:white; border:none; padding:14px; border-radius:30px; cursor:pointer; width:100%; font-size:16px; font-weight:bold; }
+        .message { margin-top:20px; padding:15px; border-radius:10px; display:none; }
+        .success { background:#d4edda; color:#155724; }
+        .error { background:#f8d7da; color:#721c24; }
+        hr { margin:20px 0; }
+        .btn-secondary { background:#3498db; margin-bottom:10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔧 කාර්මික ලියාපදිංචිය</h1>
+    <form id="registerForm" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>සම්පූර්ණ නම *</label>
+            <input type="text" id="name" required>
+        </div>
+        
+        <div class="form-group">
+            <label>දුරකථන අංකය *</label>
+            <input type="tel" id="phone" placeholder="07xxxxxxxx" required>
+            <button type="button" id="sendOtpBtn" class="btn-secondary" style="margin-top:10px;">OTP එවන්න</button>
+            <div id="otpSection" class="otp-section">
+                <input type="text" id="otp" placeholder="OTP කේතය">
+                <button type="button" id="verifyOtpBtn" class="btn-secondary">සත්‍යාපනය කරන්න</button>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label>හැඳුනුම්පත් අංකය *</label>
+            <input type="text" id="id_number" required>
+        </div>
+        
+        <div class="form-group">
+            <label>ලිපිනය *</label>
+            <textarea id="address" rows="3" required></textarea>
+        </div>
+        
+        <div class="form-group">
+            <label>GPS අංකය (Location) *</label>
+            <input type="text" id="gps_location" placeholder="උදා: 6.9271°N, 79.8612°E" required>
+        </div>
+        
+        <div class="form-group">
+            <label>හැඳුනුම්පතේ ඉදිරිපස ඡායාරූපය *</label>
+            <input type="file" id="id_photo_front" accept="image/*" required>
+        </div>
+        
+        <div class="form-group">
+            <label>හැඳුනුම්පතේ පසුපස ඡායාරූපය *</label>
+            <input type="file" id="id_photo_back" accept="image/*" required>
+        </div>
+        
+        <div class="form-group">
+            <label>පොලිස් වාර්තාව (Police Clearance) *</label>
+            <input type="file" id="police_report" accept="image/*,application/pdf" required>
+        </div>
+        
+        <hr>
+        
+        <div class="form-group">
+            <label>රැකියාව / පළපුරුද්ද *</label>
+            <textarea id="job_experience" rows="3" required></textarea>
+        </div>
+        
+        <div class="form-group">
+            <label>වසර ගණන *</label>
+            <input type="number" id="experience_years" min="0" step="0.5" required>
+        </div>
+        
+        <hr>
+        
+        <h3>සේවා සහතික (NVQ උපරිම 3)</h3>
+        <div class="certificate-row"><label>සහතිකය 1</label><input type="file" id="certificate_1" accept="image/*,application/pdf"></div>
+        <div class="certificate-row"><label>සහතිකය 2</label><input type="file" id="certificate_2" accept="image/*,application/pdf"></div>
+        <div class="certificate-row"><label>සහතිකය 3</label><input type="file" id="certificate_3" accept="image/*,application/pdf"></div>
+        
+        <button type="submit">ලියාපදිංචි වන්න</button>
+    </form>
+    <div id="message" class="message"></div>
+</div>
+
+<script>
+    const API = window.location.origin + '/api';
+    let verifiedPhone = null;
+    
+    document.getElementById('sendOtpBtn').onclick = async () => {
+        const phone = document.getElementById('phone').value;
+        if (!phone || phone.length < 10) { alert('වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න'); return; }
+        const res = await fetch(`${API}/send-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone })
+        });
+        const data = await res.json();
+        alert(`OTP: ${data.simulated_otp}`);
+        document.getElementById('otpSection').style.display = 'block';
+    };
+    
+    document.getElementById('verifyOtpBtn').onclick = async () => {
+        const phone = document.getElementById('phone').value;
+        const otp = document.getElementById('otp').value;
+        const res = await fetch(`${API}/verify-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, otp })
+        });
+        const data = await res.json();
+        if (res.ok) { alert('සත්‍යාපනය සාර්ථකයි!'); verifiedPhone = phone; }
+        else { alert(data.error); }
+    };
+    
+    document.getElementById('registerForm').onsubmit = async (e) => {
+        e.preventDefault();
+        if (!verifiedPhone) { alert('පළමුව OTP සත්‍යාපනය කරන්න'); return; }
+        const formData = new FormData();
+        formData.append('name', document.getElementById('name').value);
+        formData.append('phone', document.getElementById('phone').value);
+        formData.append('id_number', document.getElementById('id_number').value);
+        formData.append('address', document.getElementById('address').value);
+        formData.append('gps_location', document.getElementById('gps_location').value);
+        formData.append('job_experience', document.getElementById('job_experience').value);
+        formData.append('experience_years', document.getElementById('experience_years').value);
+        
+        const fields = ['id_photo_front', 'id_photo_back', 'police_report'];
+        for (let f of fields) {
+            const file = document.getElementById(f).files[0];
+            if (file) formData.append(f, file);
+        }
+        for (let i = 1; i <= 3; i++) {
+            const cert = document.getElementById(`certificate_${i}`).files[0];
+            if (cert) formData.append(`certificate_${i}`, cert);
+        }
+        
+        const res = await fetch(`${API}/provider/register`, { method: 'POST', body: formData });
+        const data = await res.json();
+        const msgDiv = document.getElementById('message');
+        if (res.ok) {
+            msgDiv.className = 'message success';
+            msgDiv.style.display = 'block';
+            msgDiv.innerText = data.message;
+            setTimeout(() => { window.location.href = '/'; }, 3000);
+        } else {
+            msgDiv.className = 'message error';
+            msgDiv.style.display = 'block';
+            msgDiv.innerText = data.error;
+        }
+    };
+</script>
+</body>
+</html>
